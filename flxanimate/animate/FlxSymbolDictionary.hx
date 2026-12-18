@@ -44,15 +44,12 @@ class FlxSymbolDictionary
 		return _symbols.get(symbol);
 	}
 
-	public function addSymbol(symbol:FlxSymbol, ?overrideSymbol:Bool = false)
+	public function addSymbol(item:FlxSymbol, ?forceReplace:Bool = false)
 	{
-		if (_symbols.exists(symbol.name) && !overrideSymbol)
-		{
-			symbol.name += " Copy";
-		}
-
-			_symbols.set(symbol.name, symbol);
-
+		var key:String = item.name;
+		if (_symbols.exists(key) && !forceReplace)
+			key += " Copy";
+		_symbols.set(key, item);
 		length++;
 	}
 
@@ -78,15 +75,12 @@ class FlxSymbolDictionary
 
 		return bool;
 	}
-	public function removeSymbol(symbol:EitherType<FlxSymbol, String>)
+	public function removeSymbol(entry:EitherType<FlxSymbol, String>)
 	{
-		var bool:Bool = false;
-
-		bool = _symbols.remove((Std.isOfType(symbol, FlxSymbol)) ? symbol.name : symbol);
-
-		if (bool)
+		var key:String = Std.isOfType(entry, FlxSymbol) ? cast(entry, FlxSymbol).name : cast entry;
+		var deleted:Bool = _symbols.remove(key);
+		if (deleted)
 			length--;
-
-		return bool;
+		return deleted;
 	}
 }
