@@ -1,7 +1,6 @@
 package flxanimate.data;
 
 import flxanimate.effects.*;
-import flxanimate.motion.AdjustColor;
 import flixel.util.FlxDirection;
 import flixel.util.FlxColor;
 import openfl.geom.ColorTransform;
