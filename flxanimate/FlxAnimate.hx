@@ -75,8 +75,6 @@ class FlxAnimate extends FlxSprite
 
 	var renderer:FlxAnimateFilterRenderer = new FlxAnimateFilterRenderer();
 
-	var filterCamera:FlxCamera;
-
 	public var relativeX:Float = 0;
 
 	public var relativeY:Float = 0;
@@ -336,7 +334,7 @@ class FlxAnimate extends FlxSprite
 		{
 			if (instance.symbol._renderDirty)
 			{
-				if (filterCamera == null)
+				if (instance.symbol._filterCamera == null)
 					instance.symbol._filterCamera = new FlxCamera(0,0,0,0,1);
 
 				instance.symbol._filterMatrix.copyFrom(instance.symbol.cacheAsBitmapMatrix);
