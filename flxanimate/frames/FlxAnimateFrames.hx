@@ -12,7 +12,6 @@ import flixel.system.FlxAssets.FlxGraphicAsset;
 import flxanimate.data.SpriteMapData;
 import flxanimate.format.PropertyList;
 import haxe.xml.Access;
-import openfl.Assets;
 import openfl.geom.Rectangle;
 
 /**
@@ -45,7 +44,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		var texts:Array<String> = [];
 		var isDone = false;
 
-		if (Assets.exists('$Path/spritemap.json'))
+		if (AssetWrapper.exists('$Path/spritemap.json'))
 		{
 			texts.push('$Path/spritemap.json');
 			isDone = true;
@@ -54,7 +53,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		var i = 1;
 		while (!isDone)
 		{
-			if (Assets.exists('$Path/spritemap$i.json'))
+			if (AssetWrapper.exists('$Path/spritemap$i.json'))
 				texts.push('$Path/spritemap$i.json');
 			else
 				isDone = true;
@@ -95,27 +94,37 @@ class FlxAnimateFrames extends FlxAtlasFrames
 
 		if (Path is String)
 		{
-			var str:String = cast(Path, String).split("\\").join("/");
-			var text = (StringTools.contains(str, "/")) ? Assets.getText(str) : str;
+			var str:String = haxe.io.Path.normalize(cast(Path, String));
+			var text = (StringTools.contains(str, "/")) ? AssetWrapper.getText(str) : str;
 			json = haxe.Json.parse(text.split(String.fromCharCode(0xFEFF)).join(""));
-
-			//? Path is an actual path lol
-			var f = findImage(Image, haxe.io.Path.addTrailingSlash(haxe.io.Path.directory(Path)) + json.meta.image);
-			if (f.crash == true)
-				return null;
-			else if (f.frames != null)
-				return f.frames;
-			frames = new FlxAtlasFrames(f.graphic);
 		}
-		else{
-			json = Path; // It's JSON object
+		else
+		{
+			// Path is an already parsed JSON object, the image must be provided separately
+			json = Path;
 			if (json == null)
 				return null;
-			if (Image == null){
+			if (Image == null)
+			{
 				trace("fromSpriteMap: Path is JSON object and no image provided? Something is wrong here!");
 				return null;
 			}
 			frames = new FlxAtlasFrames(Image);
+		}
+
+		if (json == null)
+			return null;
+
+		if (frames == null)
+		{
+			var f = findImage(Image, haxe.io.Path.addTrailingSlash(haxe.io.Path.directory(cast(Path, String))) + json.meta.image);
+
+			if (f.crash == true)
+				return null;
+			else if (f.frames != null)
+				return f.frames;
+
+			frames = new FlxAtlasFrames(f.graphic);
 		}
 
 		for (sprite in json.ATLAS.SPRITES)
@@ -153,10 +162,10 @@ class FlxAnimateFrames extends FlxAtlasFrames
 	 */
 	public static function fromSparrow(Path:FlxSparrow, ?Image:FlxGraphicAsset):FlxAtlasFrames
 	{
-		if (Path is String && !Assets.exists(Path))
+		if (Path is String && !AssetWrapper.exists(Path))
 			return null;
 
-		var data:Xml = (Path is String) ? Xml.parse(Assets.getText(Path)).firstElement() : Path.firstElement();
+		var data:Xml = (Path is String) ? Xml.parse(AssetWrapper.getText(Path)).firstElement() : Path.firstElement();
 		var f = findImage(Image, haxe.io.Path.addTrailingSlash(haxe.io.Path.directory(Path)) + data.get("imagePath"));
 
 		if (f.crash == true)
@@ -203,13 +212,20 @@ class FlxAnimateFrames extends FlxAtlasFrames
 
 			var size = if (trimmed)
 			{
-				new Rectangle(Std.parseInt(texture.att.frameX), Std.parseInt(texture.att.frameY), Std.parseInt(texture.att.frameWidth),
+				new FlxRect(Std.parseInt(texture.att.frameX), Std.parseInt(texture.att.frameY), Std.parseInt(texture.att.frameWidth),
 					Std.parseInt(texture.att.frameHeight));
 			}
 			else
 			{
-				new Rectangle(0, 0, rect.width, rect.height);
+				new FlxRect(0, 0, rect.width, rect.height);
 			}
+
+            if (size.width == 0 || size.height == 0)
+            {
+                size.setSize(1,1);
+                frames.addEmptyFrame(size);
+                continue;
+            }
 
 			var angle = rotated ? FlxFrameAngle.ANGLE_NEG_90 : FlxFrameAngle.ANGLE_0;
 
@@ -234,9 +250,10 @@ class FlxAnimateFrames extends FlxAtlasFrames
 	 */
 	public static function fromJson(Path:FlxJson, ?Image:FlxGraphicAsset):FlxAtlasFrames
 	{
-		if (Path is String && !Assets.exists(Path))
+		if (Path is String && !AssetWrapper.exists(Path))
+
 			return null;
-		var data:JsonNormal = (Path is String) ? haxe.Json.parse(Assets.getText(Path)) : Path;
+		var data:JsonNormal = (Path is String) ? haxe.Json.parse(AssetWrapper.getText(Path)) : Path;
 
 		var f = findImage(Image, haxe.io.Path.addTrailingSlash(haxe.io.Path.directory(Path)) + data.meta.image);
 
@@ -258,7 +275,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		var i = 1;
 
 		var imgs:Array<FlxGraphic> = [];
-		while (Assets.exists(Path + Std.string(10000 + i).substring(1) + '.$ext'))
+		while (AssetWrapper.exists(Path + Std.string(10000 + i).substring(1) + '.$ext'))
 		{
 			imgs.push(FlxG.bitmap.add(Path + Std.string(10000 + i).substring(1) + '.$ext'));
 			i++;
@@ -306,9 +323,9 @@ class FlxAnimateFrames extends FlxAtlasFrames
 	 */
 	public static function fromCocos2D(Path:String, ?Image:FlxGraphicAsset):FlxAtlasFrames
 	{
-		if (!Assets.exists(Path))
+		if (!AssetWrapper.exists(Path))
 			return null;
-		var data:Plist = PropertyList.parse(Assets.getText(Path));
+		var data:Plist = PropertyList.parse(AssetWrapper.getText(Path));
 
 		var f = findImage(Image, haxe.io.Path.addTrailingSlash(haxe.io.Path.directory(Path)) + data.metadata.target.name);
 
@@ -365,7 +382,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 	public static function fromEaselJS(Path:String, ?Image:FlxGraphicAsset):FlxAnimateFrames
 	{
 		var hugeFrames:FlxAnimateFrames = new FlxAnimateFrames();
-		var separatedJS = Assets.getText(Path).split("\n");
+		var separatedJS = AssetWrapper.getText(Path).split("\n");
 		var lines:Array<String> = [];
 		for (line in separatedJS)
 		{
@@ -389,7 +406,7 @@ class FlxAnimateFrames extends FlxAtlasFrames
 			var times = 0;
 			var name = names[i];
 			var json = jsons[i];
-			var bitmap = FlxG.bitmap.add(Assets.getBitmapData((Image == null) ? '${imagePath.join("/")}/${json.images[0]}' : Image));
+			var bitmap = FlxG.bitmap.add(AssetWrapper.getBitmapData((Image == null) ? '${imagePath.join("/")}/${json.images[0]}' : Image));
 			var frames = new FlxAtlasFrames(bitmap);
 			var initialFrame = [json.frames[0][5], json.frames[0][6]];
 			for (frame in json.frames)
@@ -408,8 +425,12 @@ class FlxAnimateFrames extends FlxAtlasFrames
 		if (rotated)
 			dimensions.setSize(dimensions.height, dimensions.width);
 
-		Frames.addAtlasFrame(dimensions, (sourceSize != null) ? sourceSize : FlxPoint.get(dimensions.x, dimensions.y),
-			(offset != null) ? offset.negate() : FlxPoint.get(), name, (rotated) ? ANGLE_NEG_90 : ANGLE_0);
+
+		if (dimensions.width == 0 || dimensions.height == 0)
+			Frames.addEmptyFrame(FlxRect.get(0, 0, 1, 1));
+		else
+			Frames.addAtlasFrame(dimensions, (sourceSize != null) ? sourceSize : FlxPoint.get(dimensions.x, dimensions.y),
+				(offset != null) ? offset.negate() : FlxPoint.get(), name, (rotated) ? ANGLE_NEG_90 : ANGLE_0);
 	}
 
 	/**

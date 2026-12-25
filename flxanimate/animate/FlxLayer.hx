@@ -18,7 +18,6 @@ import flxanimate.data.AnimationData.Frame;
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
 import flxanimate.data.AnimationData.Layers;
 import flxanimate.interfaces.IFilterable;
-import flxanimate.motion.easing.*;
 
 class FlxLayer extends FlxObject implements IFilterable
 {
@@ -69,7 +68,7 @@ class FlxLayer extends FlxObject implements IFilterable
 	@:allow(flxanimate.FlxAnimate)
 	var _clipper:FlxLayer = null;
 
-	public var length(get, null):Int;
+	public var length(get, never):Int;
 
 	@:allow(flxanimate.FlxAnimate)
 	var _currFrame:FlxKeyFrame;
@@ -104,10 +103,10 @@ class FlxLayer extends FlxObject implements IFilterable
 		_filterFrame = FlxDestroyUtil.destroy(_filterFrame);
 		_filterCamera = FlxDestroyUtil.destroy(_filterCamera);
 		_filterMatrix = null;
-		if (_bmp1 != null)FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp1)));
+		if (_bmp1 != null) FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp1));
 		_bmp1 = FlxDestroyUtil.dispose(_bmp1);
-		FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
-		if (_bmp2 != null)_bmp2 = FlxDestroyUtil.dispose(_bmp2);
+		if (_bmp2 != null) FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
+		_bmp2 = FlxDestroyUtil.dispose(_bmp2);
 
 		for (keyframe in _keyframes)
 		{
@@ -116,7 +115,7 @@ class FlxLayer extends FlxObject implements IFilterable
 		_keyframes = null;
 	}
 
-	public function updateRender(elapsed:Float, curFrame:Int, dictionary:Map<String, FlxSymbol>, ?swfRender:Bool = false)
+	public function updateRender(elapsed:Float, curFrame:Int, dictionary:FlxSymbolDictionary, ?swfRender:Bool = false)
 	{
 		update(elapsed);
 		var _prevFrame = _currFrame;
@@ -357,8 +356,8 @@ class FlxLayer extends FlxObject implements IFilterable
 			if (_filterFrame != null)
 			{
 				_filterFrame.parent.destroy();
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp1)));
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp1));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
 			}
 			else
 			{
@@ -390,7 +389,7 @@ class FlxLayer extends FlxObject implements IFilterable
 	public static function fromJSON(layer:Layers)
 	{
 		if (layer == null) return null;
-		var frames = [];
+		//var frames = [];
 		var l = new FlxLayer(layer.LN);
 		if (layer.LT != null || layer.Clpb != null)
 		{
@@ -401,6 +400,26 @@ class FlxLayer extends FlxObject implements IFilterable
 			for (frame in layer.FR)
 			{
 				l.add(FlxKeyFrame.fromJSON(frame));
+			}
+		}
+
+		return l;
+	}
+
+	public static function fromJSONEx(layer:Layers)
+	{
+		if (layer == null) return null;
+		//var frames = [];
+		var l = new FlxLayer(layer.LN);
+		if (layer.LT != null || layer.Clpb != null)
+		{
+			l.type = (layer.LT != null) ? Clipper : Clipped(layer.Clpb);
+		}
+		if (layer.FR != null)
+		{
+			for (frame in layer.FR)
+			{
+				l.add(FlxKeyFrame.fromJSONEx(frame));
 			}
 		}
 

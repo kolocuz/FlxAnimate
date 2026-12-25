@@ -64,40 +64,6 @@ class FlxAnimateFilterRenderer
 		maskFilter = new ShaderFilter(maskShader);
 	}
 
-	@:noCompletion function setRenderer(renderer:DisplayObjectRenderer, rect:Rectangle)
-	{
-		@:privateAccess
-		if (true)
-		{
-			var displayObject = FlxG.game;
-			var pixelRatio = FlxG.game.stage.__renderer.__pixelRatio;
-
-			var offsetX = rect.x > 0 ? Math.ceil(rect.x) : Math.floor(rect.x);
-			var offsetY = rect.y > 0 ? Math.ceil(rect.y) : Math.floor(rect.y);
-			if (renderer.__worldTransform == null)
-			{
-				renderer.__worldTransform = new Matrix();
-				renderer.__worldColorTransform = new ColorTransform();
-			}
-			if (displayObject.__cacheBitmapColorTransform == null) displayObject.__cacheBitmapColorTransform = new ColorTransform();
-
-			renderer.__stage = displayObject.stage;
-
-			renderer.__allowSmoothing = true;
-			renderer.__setBlendMode(NORMAL);
-			renderer.__worldAlpha = 1 / displayObject.__worldAlpha;
-
-			renderer.__worldTransform.identity();
-			renderer.__worldTransform.invert();
-			//renderer.__worldTransform.concat(new Matrix());
-			renderer.__worldTransform.tx -= offsetX;
-			renderer.__worldTransform.ty -= offsetY;
-
-			renderer.__pixelRatio = pixelRatio;
-
-		}
-	}
-
 	public function applyFilter(bmp:BitmapData, target:BitmapData, target1:BitmapData, target2:BitmapData, filters:Array<BitmapFilter>, ?rect:Rectangle = null, ?mask:BitmapData, ?maskPos:FlxPoint)
 	{
 		if (mask != null)
@@ -123,10 +89,8 @@ class FlxAnimateFilterRenderer
 		var bitmap3 = target2;
 
 
-		if (rect != null)
+		if (rect != null && filters != null && filters.length > 0)
 			bmp.__renderTransform.translate(Math.abs(rect.x), Math.abs(rect.y));
-
-
 		renderer.__setRenderTarget(bitmap);
 		if (bmp != bitmap)
 			renderer.__renderFilterPass(bmp, renderer.__defaultDisplayShader, true);
@@ -158,51 +122,22 @@ class FlxAnimateFilterRenderer
 			if (mask != null)
 				filters.pop();
 
-			var gl = renderer.__gl;
 
-			var renderBuffer = bitmap.getTexture(renderer.__context3D);
-			@:privateAccess
-			gl.readPixels(0, 0, bitmap.width, bitmap.height, renderBuffer.__format, gl.UNSIGNED_BYTE, bitmap.image.data);
-			bitmap.image.version = 0;
-			@:privateAccess
-			bitmap.__textureVersion = -1;
+			if (bitmap.image != null)
+			{
+				var gl = renderer.__gl;
+	
+				var renderBuffer = bitmap.getTexture(renderer.__context3D);
+				@:privateAccess
+				gl.readPixels(0, 0, bitmap.width, bitmap.height, renderBuffer.__format, gl.UNSIGNED_BYTE, bitmap.image.data);
+				bitmap.image.version = 0;
+				@:privateAccess
+				bitmap.__textureVersion = -1;
+			}
 		}
 	}
 
-	public function applyBlend(blend:BlendMode, bitmap:BitmapData)
-	{
-		bitmap.__update(false, true);
-		var bmp = new BitmapData(bitmap.width, bitmap.height, 0);
-
-		#if (js && html5)
-		ImageCanvasUtil.convertToCanvas(bmp.image);
-		@:privateAccess
-		var renderer = new CanvasRenderer(bmp.image.buffer.__srcContext);
-		#else
-		var renderer = new CairoRenderer(new Cairo(bmp.getSurface()));
-		#end
-
-		// setRenderer(renderer, bmp.rect);
-
-		var m = new Matrix();
-		var c = new ColorTransform();
-		renderer.__allowSmoothing = true;
-		renderer.__overrideBlendMode = blend;
-		renderer.__worldTransform = m;
-		renderer.__worldAlpha = 1;
-		renderer.__worldColorTransform = c;
-
-		renderer.__setBlendMode(blend);
-		#if (js && html5)
-		bmp.__drawCanvas(bitmap, renderer);
-		#else
-		bmp.__drawCairo(bitmap, renderer);
-		#end
-
-		return bitmap;
-	}
-
-	public function graphicstoBitmapData(gfx:Graphics, ?target:BitmapData = null, point:FlxPoint = null) // TODO!: Support for CPU based games (Cairo/Canvas only renderers)
+	public function graphicstoBitmapData(gfx:Graphics, ?target:BitmapData = null, ?point:FlxPoint = null) // TODO!: Support for CPU based games (Cairo/Canvas only renderers)
 	{
 		if (gfx.__bounds == null) return null;
 

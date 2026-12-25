@@ -3,6 +3,7 @@ package flxanimate.data;
 import flxanimate.effects.*;
 import flixel.util.FlxDirection;
 import flixel.util.FlxColor;
+import openfl.display.BlendMode;
 import openfl.geom.ColorTransform;
 import openfl.filters.*;
 
@@ -95,67 +96,93 @@ class AnimationData
 
 		for (filter in Reflect.fields(filters))
 		{
-			switch (filter.split("_")[0])
-			{
-				case "DSF", "DropShadowFilter":
-				{
-					var drop:DropShadowFilter = Reflect.field(filters, filter);
-					bitmapFilter.unshift(new openfl.filters.DropShadowFilter(drop.DST, drop.AL, colorFromString(drop.C), drop.A, drop.BLX, drop.BLY, drop.STR, drop.Q, drop.IN, drop.KK));
-				}
-				case "GF", "GlowFilter":
-				{
-					var glow:GlowFilter = Reflect.field(filters, filter);
-					bitmapFilter.unshift(new openfl.filters.GlowFilter(colorFromString(glow.C), glow.A, glow.BLX, glow.BLY, glow.STR, glow.Q, glow.IN, glow.KK));
-				}
-				case "BF", "BevelFilter": // Friday Night Funkin reference ?!??!?!''1'!'?1'1''?1''
-				{
-					var bevel:BevelFilter = Reflect.field(filters, filter);
-					bitmapFilter.unshift(new flxanimate.filters.BevelFilter(bevel.DST, bevel.AL, colorFromString(bevel.HC), bevel.HA, colorFromString(bevel.SC), bevel.SA, bevel.BLX, bevel.BLY, bevel.STR, bevel.Q, bevel.TP, bevel.KK));
-				}
-				case "BLF", "BlurFilter":
-				{
-					var blur:BlurFilter = Reflect.field(filters, filter);
-					bitmapFilter.unshift(new openfl.filters.BlurFilter(blur.BLX, blur.BLY, blur.Q));
-				}
-
-				case "GGF", "GradientGlowFilter":
-				{
-					var gradient:GradientFilter = Reflect.field(filters, filter);
-					var colors:Array<Int> = [];
-					var alphas:Array<Float> = [];
-					var ratios:Array<Int> = [];
-
-					for (entry in gradient.GE)
-					{
-						colors.push(colorFromString(entry.C));
-						alphas.push(entry.A);
-						ratios.push(Std.int(entry.R * 255));
-					}
-
-
-					bitmapFilter.unshift(new flxanimate.filters.GradientGlowFilter(gradient.DST, gradient.AL, colors, alphas, ratios, gradient.BLX, gradient.BLY, gradient.STR, gradient.Q, gradient.TP, gradient.KK));
-				}
-				case "GBF", "GradientBevelFilter":
-				{
-					var gradient:GradientFilter = Reflect.field(filters, filter);
-					var colors:Array<Int> = [];
-					var alphas:Array<Float> = [];
-					var ratios:Array<Int> = [];
-
-					for (entry in gradient.GE)
-					{
-						colors.push(colorFromString(entry.C));
-						alphas.push(entry.A);
-						ratios.push(Math.round(entry.R * 255));
-					}
-
-
-					bitmapFilter.unshift(new flxanimate.filters.GradientBevelFilter(gradient.DST, gradient.AL, colors, alphas, ratios, gradient.BLX, gradient.BLY, gradient.STR, gradient.Q, gradient.TP, gradient.KK));
-				}
-			}
+			final bf = filterFromString(filter.split("_")[0], Reflect.field(filters, filter));
+			if (bf != null) bitmapFilter.unshift(bf);
 		}
 
 		return bitmapFilter;
+	}
+
+	/**
+	 * Parses a BetterTA filter array (objects with a `N`/`name` field) into `BitmapFilter`s.
+	 */
+	public static function fromFilterJsonEx(filters:Array<Dynamic> = null)
+	{
+		if (filters == null) return null;
+
+		var bitmapFilter:Array<BitmapFilter> = [];
+
+		for (filter in filters)
+		{
+			if (filter == null) continue;
+			var name:String = (filter.N != null) ? filter.N : filter.name;
+			if (name == null) continue;
+			final bf = filterFromString(name, filter);
+			if (bf != null) bitmapFilter.unshift(bf);
+		}
+
+		return bitmapFilter;
+	}
+
+	static function filterFromString(field:String, value:Dynamic):BitmapFilter
+	{
+		switch (field)
+		{
+			case "DSF", "DropShadowFilter":
+			{
+				var drop:DropShadowFilter = cast value;
+				return new openfl.filters.DropShadowFilter(drop.DST, drop.AL, colorFromString(drop.C), drop.A, drop.BLX, drop.BLY, drop.STR, drop.Q, drop.IN, drop.KK);
+			}
+			case "GF", "GlowFilter":
+			{
+				var glow:GlowFilter = cast value;
+				return new openfl.filters.GlowFilter(colorFromString(glow.C), glow.A, glow.BLX, glow.BLY, glow.STR, glow.Q, glow.IN, glow.KK);
+			}
+			case "BF", "BevelFilter": // Friday Night Funkin reference ?!??!?!''1'!'?1'1''?1''
+			{
+				var bevel:BevelFilter = cast value;
+				return new flxanimate.filters.BevelFilter(bevel.DST, bevel.AL, colorFromString(bevel.HC), bevel.HA, colorFromString(bevel.SC), bevel.SA, bevel.BLX, bevel.BLY, bevel.STR, bevel.Q, bevel.TP, bevel.KK);
+			}
+			case "BLF", "BlurFilter":
+			{
+				var blur:BlurFilter = cast value;
+				return new openfl.filters.BlurFilter(blur.BLX, blur.BLY, blur.Q);
+			}
+			case "GGF", "GradientGlowFilter":
+			{
+				var gradient:GradientFilter = cast value;
+				var colors:Array<Int> = [];
+				var alphas:Array<Float> = [];
+				var ratios:Array<Int> = [];
+
+				for (entry in gradient.GE)
+				{
+					colors.push(colorFromString(entry.C));
+					alphas.push(entry.A);
+					ratios.push(Std.int(entry.R * 255));
+				}
+
+				return new flxanimate.filters.GradientGlowFilter(gradient.DST, gradient.AL, colors, alphas, ratios, gradient.BLX, gradient.BLY, gradient.STR, gradient.Q, gradient.TP, gradient.KK);
+			}
+			case "GBF", "GradientBevelFilter":
+			{
+				var gradient:GradientFilter = cast value;
+				var colors:Array<Int> = [];
+				var alphas:Array<Float> = [];
+				var ratios:Array<Int> = [];
+
+				for (entry in gradient.GE)
+				{
+					colors.push(colorFromString(entry.C));
+					alphas.push(entry.A);
+					ratios.push(Math.round(entry.R * 255));
+				}
+
+				return new flxanimate.filters.GradientBevelFilter(gradient.DST, gradient.AL, colors, alphas, ratios, gradient.BLX, gradient.BLY, gradient.STR, gradient.Q, gradient.TP, gradient.KK);
+			}
+		}
+
+		return null;
 	}
 	/**
 	 * Transforms a `ColorEffect` into a `ColorTransform`.
@@ -173,9 +200,9 @@ class AnimationData
 			{
 				case "Tint": new FlxTint(params[0], params[1]);
 				case "Alpha": new FlxAlpha(params[0]);
-				case "Brightness": new FlxBrightness(params[0]);
+				case "Brightness": new FlxBrightness(params[0] * 0.01);
 				case "Advanced": new FlxAdvanced(params[0]);
-				default: new FlxColorEffect();
+				default: null;
 			}
 		}
 
@@ -495,15 +522,27 @@ abstract MetaData(MetaDataTypeData) from MetaDataTypeData
 	 */
 	public var FRT(get, never):Float;
 
+	/**
+	 * The version of the exporter (used in BetterTA).
+	 */
+	public var V(get, never):String;
+
 	inline function get_FRT()
 	{
 		return this.FRT ?? this.framerate;
+	}
+
+	inline function get_V():String
+	{
+		return this.V ?? this.version;
 	}
 }
 
 typedef MetaDataTypeData = {
 	?FRT:Float,
-	?framerate:Float
+	?framerate:Float,
+	?V:String,
+	?version:String
 }
 /**
  * A KeyFrame with everything essential + labels and ColorEffects/Filters.
@@ -535,7 +574,7 @@ abstract Frame(FrameData) from FrameData
 	/**
 	 * Filter stuff, this is the reason why you can't add custom shaders, srry
 	 */
-	public var F(get, never):Filters;
+	public var F(get, never):OneOfTwo<Array<Dynamic>, Filters>;
 
 	inline function get_N():String
 	{
@@ -570,7 +609,7 @@ abstract Frame(FrameData) from FrameData
 			return this.color = value;
 	}
 
-	inline function get_F():Filters
+	inline function get_F():OneOfTwo<Array<Dynamic>, Filters>
 	{
 		return this.F ?? this.filters;
 	}
@@ -588,8 +627,8 @@ typedef FrameData =
 	var ?elements:Array<Element>;
 	var ?C:ColorEffects;
 	var ?color:ColorEffects;
-	var ?F:Filters;
-	var ?filters:Filters;
+	var ?F:OneOfTwo<Array<Dynamic>, Filters>;
+	var ?filters:OneOfTwo<Array<Dynamic>, Filters>;
 }
 /**
  * The Element thing inside the frame
@@ -649,6 +688,11 @@ abstract SymbolInstance(SymbolInstanceData) from SymbolInstanceData
 	public var bitmap(get, never):Bitmap;
 
 	/**
+	 * The blend mode of the symbol.
+	 */
+	public var B(get, never):BlendMode;
+
+	/**
 	 * this sets on which frame it's the symbol, Graphic only
 	 */
 	public var FF(get, never):Int;
@@ -668,6 +712,10 @@ abstract SymbolInstance(SymbolInstanceData) from SymbolInstanceData
 	 */
 	public var M3D(get, never):OneOfTwo<Array<Float>, Matrix3D>;
 	/**
+	 * A 2D version of the matrix (used only in BetterTA).
+	 */
+	public var MX(get, never):Array<Float>;
+	/**
 	 * The Color Effect of the symbol, it says color but it affects alpha too lol.
 	 */
 	public var C(get, set):ColorEffects;
@@ -675,11 +723,21 @@ abstract SymbolInstance(SymbolInstanceData) from SymbolInstanceData
 	/**
 	 * Filter stuff, this is the reason why you can't add custom shaders, srry
 	 */
-	public var F(get, never):Filters;
+	public var F(get, never):OneOfTwo<Array<Dynamic>, Filters>;
 
 	inline function get_SN()
 	{
 		return this.SN ?? this.SYMBOL_name;
+	}
+
+	inline function get_B():BlendMode
+	{
+		return this.B ?? this.blend;
+	}
+
+	inline function get_MX():Array<Float>
+	{
+		return this.MX ?? this.Matrix;
 	}
 
 	inline function get_IN()
@@ -729,7 +787,7 @@ abstract SymbolInstance(SymbolInstanceData) from SymbolInstanceData
 			return this.color = value;
 	}
 
-	inline function get_F()
+	inline function get_F():OneOfTwo<Array<Dynamic>, Filters>
 	{
 		return this.F ?? this.filters;
 	}
@@ -744,6 +802,8 @@ typedef SymbolInstanceData = {
 	?symbolType:String,
 	?BM:Bitmap,
 	?bitmap:Bitmap,
+	?B:BlendMode,
+	?blend:BlendMode,
 	?FF:Int,
 	?firstFrame:Int,
 	?LP:String,
@@ -752,10 +812,12 @@ typedef SymbolInstanceData = {
 	?transformationPoint:TransformationPoint,
 	?M3D:OneOfTwo<Array<Float>, Matrix3D>,
 	?Matrix3D:OneOfTwo<Array<Float>, Matrix3D>,
+	?MX:Array<Float>,
+	?Matrix:Array<Float>,
 	?C:ColorEffects,
 	?color:ColorEffects,
-	?F:Filters,
-	?filters:Filters
+	?F:OneOfTwo<Array<Dynamic>, Filters>,
+	?filters:OneOfTwo<Array<Dynamic>, Filters>
 }
 
 
@@ -1377,6 +1439,11 @@ abstract AtlasSymbolInstance(AtlasSymbolInstanceData) from AtlasSymbolInstanceDa
 	 */
 	public var M3D(get, never):OneOfTwo<Array<Float>, Matrix3D>;
 
+	/**
+	 * A 2D version of the matrix (used only in BetterTA).
+	 */
+	public var MX(get, never):Array<Float>;
+
 
 	inline function get_N()
 	{
@@ -1393,6 +1460,11 @@ abstract AtlasSymbolInstance(AtlasSymbolInstanceData) from AtlasSymbolInstanceDa
 	{	
 		return this.M3D ?? this.Matrix3D;
 	}
+
+	inline function get_MX():Array<Float>
+	{
+		return this.MX ?? this.Matrix;
+	}
 }
 
 typedef AtlasSymbolInstanceData = {
@@ -1401,7 +1473,9 @@ typedef AtlasSymbolInstanceData = {
 	?POS:TransformationPoint,
 	?Position:TransformationPoint,
 	?M3D:OneOfTwo<Array<Float>, Matrix3D>,
-	?Matrix3D:OneOfTwo<Array<Float>, Matrix3D>
+	?Matrix3D:OneOfTwo<Array<Float>, Matrix3D>,
+	?MX:Array<Float>,
+	?Matrix:Array<Float>
 }
 
 typedef Matrix3D =

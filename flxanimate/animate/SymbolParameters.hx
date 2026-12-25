@@ -107,11 +107,6 @@ class SymbolParameters implements IFilterable
 	@:allow(flxanimate.animate.FlxKeyFrame)
 	var _renderDirty:Bool = false;
 
-	@:allow(flxanimate.animate.FlxKeyFrame)
-
-	@:allow(flxanimate.FlxAnimate)
-	@:allow(flxanimate.animate.FlxAnim)
-	var _colorEffect(get, null):ColorTransform;
 
 	public var transformationPoint:FlxPoint;
 
@@ -161,9 +156,9 @@ class SymbolParameters implements IFilterable
 		_filterFrame = FlxDestroyUtil.destroy(_filterFrame);
 		_filterCamera = FlxDestroyUtil.destroy(_filterCamera);
 		_filterMatrix = null;
-		if (_bmp1 != null) FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp1)));
+		if (_bmp1 != null) FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp1));
 		_bmp1 = FlxDestroyUtil.dispose(_bmp1);
-		if (_bmp2 != null) FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
+		if (_bmp2 != null) FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
 		_bmp2 = FlxDestroyUtil.dispose(_bmp2);
 	}
 
@@ -242,18 +237,12 @@ class SymbolParameters implements IFilterable
 		colorEffect = None;
 	}
 
-	function get__colorEffect()
-	{
-		return null;
-	}
-
 	function set_colorEffect(value:EitherType<ColorEffect, FlxColorEffect>)
 	{
 		if (cacheAsBitmap)
 			_renderDirty = true;
 
-		if (value == null)
-			value = None;
+		
 
 		if ((value is ColorEffect))
 		{
@@ -291,9 +280,9 @@ class SymbolParameters implements IFilterable
 			{
 				FlxG.bitmap.remove(_filterFrame.parent);
 				_filterFrame = FlxDestroyUtil.destroy(_filterFrame);
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp1)));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp1));
 				_bmp1 = FlxDestroyUtil.dispose(_bmp1);
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
 				_bmp2 = FlxDestroyUtil.dispose(_bmp2);
 			}
 		}
@@ -303,16 +292,21 @@ class SymbolParameters implements IFilterable
 
 	function set_blendMode(value:BlendMode)
 	{
+		if (type == Graphic) return blendMode = NORMAL;
+
 		if (value == null)
 			value = NORMAL;
-
-		if (type == Graphic) return blendMode = NORMAL;
 
 		if (blendMode != value)
 		{
 			blendMode = value;
-			if (blendMode != NORMAL && _filterFrame == null)
-				_renderDirty = true;
+			
+			switch (value) {
+				case NORMAL | ADD | /*DIFFERENCE | INVERT |*/ MULTIPLY | SCREEN | SUBTRACT:
+				default: // only rasterize non gpu supported blends
+					if (_filterFrame == null)
+						_renderDirty = true;
+			}
 		}
 		return value;
 	}
@@ -321,8 +315,14 @@ class SymbolParameters implements IFilterable
 	{
 		if (type == Graphic) return false;
 
+		if (filters != null && filters.length > 0)
+			return true;
 
-		if (filters != null && filters.length > 0 || blendMode != NORMAL) return true;
+		switch (blendMode) {
+			case NORMAL | ADD | /*DIFFERENCE | INVERT |*/ MULTIPLY | SCREEN | SUBTRACT:
+			default: // only rasterize non gpu supported blends
+				return true;
+		}
 
 		return _cacheAsBitmap;
 	}
@@ -336,9 +336,9 @@ class SymbolParameters implements IFilterable
 			if (_filterFrame != null)
 			{
 				_filterFrame.parent.destroy();
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp1)));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp1));
 				if (_needSecondBmp)
-					FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
+					FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
 			}
 			else
 			{
@@ -368,7 +368,7 @@ class SymbolParameters implements IFilterable
 				_bmp2.fillRect(_bmp2.rect, 0);
 			else if (_bmp2 != null)
 			{
-				FlxG.bitmap.remove(FlxG.bitmap.get(FlxG.bitmap.findKeyForBitmap(_bmp2)));
+				FlxG.bitmap.removeByKey(FlxG.bitmap.findKeyForBitmap(_bmp2));
 				_bmp2 = null;
 			}
 

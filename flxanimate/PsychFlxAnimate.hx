@@ -88,18 +88,7 @@ class PsychFlxAnimate extends OriginalFlxAnimate
 
 	override function destroy()
 	{
-		try
-		{
-			super.destroy();
-		}
-		catch(e:haxe.Exception)
-		{
-			anim.curInstance = FlxDestroyUtil.destroy(anim.curInstance);
-			anim.stageInstance = FlxDestroyUtil.destroy(anim.stageInstance);
-			//anim.metadata = FlxDestroyUtil.destroy(anim.metadata);
-			anim.metadata.destroy();
-			anim.symbolDictionary = null;
-		}
+		super.destroy();
 	}
 
 	function _removeBOM(str:String) //Removes BOM byte order indicator

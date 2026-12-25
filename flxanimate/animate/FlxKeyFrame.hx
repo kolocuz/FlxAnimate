@@ -110,7 +110,7 @@ class FlxKeyFrame
 			}
 		}
 	}
-	public function updateRender(elapsed:Float, curFrame:Int, dictionary:Map<String, FlxSymbol>, ?swfRender:Bool = false)
+	public function updateRender(elapsed:Float, curFrame:Int, dictionary:FlxSymbolDictionary, ?swfRender:Bool = false)
 	{
 		var curFrame = curFrame - index;
 
@@ -270,6 +270,24 @@ class FlxKeyFrame
 			}
 		}
 		keyframe.filters = AnimationData.fromFilterJson(frame.F);
+
+		return keyframe;
+	}
+	public static function fromJSONEx(frame:Frame)
+	{
+		if (frame == null) return null;
+
+		var keyframe = new FlxKeyFrame(frame.I, frame.DU, frame.N);
+		keyframe.colorEffect = AnimationData.fromColorJson(frame.C);
+
+		if (frame.E != null)
+		{
+			for (element in frame.E)
+			{
+				keyframe.add(FlxElement.fromJSONEx(element));
+			}
+		}
+		keyframe.filters = AnimationData.fromFilterJsonEx(frame.F);
 
 		return keyframe;
 	}
